@@ -60,8 +60,8 @@ function! XmqWrite()
       cexpr l:output "TODO need to properly format output for quickfix
       copen
     else
-      cexpr ""
-      cclose
+"      cexpr ""
+"      cclose
       silent! %!xmq to-xml | xmlstarlet fo
       write
       silent! %!xmq
@@ -79,8 +79,8 @@ function! XmqRead()
     else
       %d
       call setline(1, l:output)
-      cexpr ""
-      cclose
+"      cexpr ""
+"      cclose
     call winrestview(l:saved_view)
     set syntax=xmq
     endif
