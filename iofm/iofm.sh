@@ -522,6 +522,7 @@ function main {
 	processGlobalConfig
 	local lineRead
 
+	# TODO this might be incorrect in the implementation
 	if [[ -t 0 ]]; then
 		listDir
 	else
