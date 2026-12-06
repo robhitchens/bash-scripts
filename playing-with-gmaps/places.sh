@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
+# security best practices: https://developers.google.com/maps/api-security-best-practices#restricting-api-keys
 
+# Geocoding api: https://developers.google.com/maps/documentation/geocoding/geocoding
 function geocodeAddressToCoords {
 	local addressInput="$@"
 	local urlEncoded="$(echo "$addressInput" | jq -sRr @uri)"
@@ -35,6 +37,7 @@ function genInput {
 EOF
 }
 
+# Places api: https://developers.google.com/maps/documentation/places/web-service/nearby-search#SearchNearbyRequests
 function getPlaces {
 	readonly fieldMask='places.displayName,places.formattedAddress'
 	curl \
