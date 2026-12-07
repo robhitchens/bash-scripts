@@ -373,6 +373,7 @@ function processGlobalConfig {
 }
 
 # TODO cleanup and refactor, got escaping whitespacing working, but most likely broke something else
+# FIXME listDir doesn't currently handle the formatting and processing output based on config
 function listDir {
 	local findQuery
 	if [[ -n "${globals[excludeDir]}" ]]; then
@@ -505,6 +506,26 @@ function processEmptyToken {
 	fi
 }
 
+declare -g lineRead
+
+# FIXME bad function name, but don't know what else to call it for now
+function mainLogic {
+	while read -r token; do
+		[[ -z "$lineRead" ]] && lineRead=true
+		if [[ "${globals['emitTokens']}" == 'on' ]]; then
+			echo "$token"
+		else
+			# TODO could refactor to match on type first, then use regex to extract necessary values
+			processOverrideToken "$token"
+			processCommentToken "$token"
+			processActionToken "$token"
+			processDirToken "$token"
+			processEntryToken "$token"
+			processEmptyToken "$token"
+		fi
+	done < <(tokenizeInput)
+}
+
 function main {
 	if [[ "$1" == "help" ]]; then
 		helpDoc
@@ -520,29 +541,16 @@ function main {
 	# TODO add flag to emit just tokenized output for debugging purposes.
 
 	processGlobalConfig
-	local lineRead
 
 	# TODO this might be incorrect in the implementation
 	if [[ -t 0 ]]; then
-		listDir
+		# FIXME pipe output of listDir to logic in below else statement for manipulating and further processing.
+		listDir | mainLogic
 	else
 		# FIXME ideally processOverrideTokens should happens over the whole stream prior to evaluating them, but whatever.
-		while read -r token; do
-			[[ -z "$lineRead" ]] && lineRead=true
-			if [[ "${globals['emitTokens']}" == 'on' ]]; then
-				echo "$token"
-			else
-				# TODO could refactor to match on type first, then use regex to extract necessary values
-				processOverrideToken "$token"
-				processCommentToken "$token"
-				processActionToken "$token"
-				processDirToken "$token"
-				processEntryToken "$token"
-				processEmptyToken "$token"
-			fi
-		done < <(tokenizeInput)
+		mainLogic
 		if [[ ! "$lineRead" ]]; then
-			listDir
+			listDir | mainLogic
 		fi
 	fi
 }
