@@ -96,7 +96,7 @@ EOF
 
 # https://developers.google.com/maps/documentation/places/web-service/text-search
 function getPlacesText {
-	readonly fieldMask='places.displayName,places.formattedAddress'
+	readonly fieldMask='places.displayName,places.formattedAddress,places.location'
 	while IFS=$'\n' read -r coords; do
 		if [[ "$coords" =~ \"latitude\"[:]\ (.+), ]]; then
 			latitude="${BASH_REMATCH[1]}"
