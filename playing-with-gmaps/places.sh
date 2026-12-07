@@ -7,17 +7,27 @@ function geocodeAddressToCoords {
 	local urlEncoded="$(echo "$addressInput" | jq -sRr @uri)"
 	#local gEncoded="${addressInput// /+}"
 
-	curl -i \
+	local response="$(curl \
 		--location "https://geocode.googleapis.com/v4/geocode/address/${urlEncoded}" \
 		-H 'Accept: application/json' \
 		-H "X-Goog-Api-Key: $GMAPS_API_KEY" \
-		-H 'X-Goog-FieldMask: results.placeId,results.location,results.formattedAddress'
+		-H 'X-Goog-FieldMask: results.placeId,results.location,results.formattedAddress')"
+
+	if [[ "$?" == '0' ]]; then
+		echo "$response" | jq '.results[0].location'
+	else
+		echo "error occurred" >&2
+	fi
 
 }
 
 function genInput {
-	local latitude='37.7937'
-	local longitude='-122.3965'
+	#local latitude='37.7937'
+	#local longitude='-122.3965'
+	local latitude="$1"
+	local longitude="$2"
+	: "lat: $latitude"
+	: "lon: $longitude"
 	cat <<EOF
 {
   "includedTypes": [
@@ -30,7 +40,7 @@ function genInput {
         "latitude": $latitude,
         "longitude": $longitude
       },
-      "radius": 500.0
+      "radius": 5000.0
     }
   }
 }
@@ -40,14 +50,25 @@ EOF
 # Places api: https://developers.google.com/maps/documentation/places/web-service/nearby-search#SearchNearbyRequests
 function getPlaces {
 	readonly fieldMask='places.displayName,places.formattedAddress'
-	curl \
-		-i \
+	while IFS=$'\n' read -r coords; do
+		if [[ "$coords" =~ \"latitude\"[:]\ (.+), ]]; then
+			latitude="${BASH_REMATCH[1]}"
+		elif [[ "$coords" =~ \"longitude\"[:]\ (.+) ]]; then
+			longitude="${BASH_REMATCH[1]}"
+		fi
+	done
+	local response="$(curl \
 		--location "https://places.googleapis.com/v1/places:searchNearby" \
 		-H "X-Goog-Api-Key: $GMAPS_API_KEY" \
 		-H "X-Goog-FieldMask: $fieldMask" \
 		-H 'Content-Type: application/json' \
 		-X POST \
-		-d "$(genInput)"
+		-d "$(genInput "$latitude" "$longitude")")"
+	if [[ "$?" == 0 ]]; then
+		echo "$response" | jq '.places | map(select(.displayName.text | test(".*WSFS.*")))'
+	else
+		echo "error occurred" >&2
+	fi
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
